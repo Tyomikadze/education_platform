@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Добавить учебный материал{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Добавить учебный материал</h2>
+
+    <form method="post" enctype="multipart/form-data" class="bg-white p-6 rounded-lg shadow-md space-y-6">
+        <!-- Заголовок -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Заголовок *</label>
+            <input type="text" name="title" required 
+                   class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300" 
+                   placeholder="Например: Лекция по Python #1">
+        </div>
+
+        <!-- Текст -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Текст (необязательно)</label>
+            <textarea name="text" rows="6" 
+                      class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300" 
+                      placeholder="Описание материала, ссылки..."></textarea>
+        </div>
+
+        <!-- Файлы (фото, видео, файлы) -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Файлы (фото, видео, PDF и т.д., можно несколько)</label>
+            <input type="file" name="files" multiple 
+                   class="w-full p-3 border rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+            <p class="text-xs text-gray-500 mt-1">Поддержка: jpg, png, mp4, pdf и др.</p>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="flex gap-3 justify-end">
+            <a href="{{ url_for('materials') }}" 
+               class="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 button-press transition">
+                Отмена
+            </a>
+            <button type="submit" 
+                    class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 button-press transition">
+                Опубликовать
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Календарь событий</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for event in events %}
+        <div class="bg-white p-6 rounded-lg shadow-md flex flex-col">
+            <h3 class="text-xl font-semibold mb-2">{{ event.title }}</h3>
+            <p class="text-gray-600 mb-1">
+                <span class="font-medium">Дата:</span> {{ event.date.strftime('%d.%m.%Y %H:%M') }}
+            </p>
+            {% if event.description %}
+            <p class="text-gray-700 mb-4">{{ event.description }}</p>
+            {% endif %}
+
+            <!-- === БЛОК ВЫБОРА === -->
+            <div id="intention-{{ event.id }}" class="mt-auto">
+                {% if session.role == 'student' %}
+                    {% set att = attendances.get(event.id) %}
+                    {% if att and att.intending is not none %}
+                        <!-- Выбор уже сделан — показываем статус -->
+                        <div class="text-center p-3 rounded-lg font-medium
+                            {% if att.intending %}bg-green-100 text-green-800 border border-green-300{% else %}bg-yellow-100 text-yellow-800 border border-yellow-300{% endif %}">
+                            {% if att.intending %}
+                                Планирую
+                            {% else %}
+                                Не планирую
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <!-- Кнопки выбора -->
+                        <div class="flex gap-2 justify-center">
+                            <button onclick="setIntention({{ event.id }}, 1)"
+                                    class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg button-press transition duration-300 text-sm">
+                                Планирую
+                            </button>
+                            <button onclick="setIntention({{ event.id }}, 0)"
+                                    class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg button-press transition duration-300 text-sm">
+                                Не планирую
+                            </button>
+                        </div>
+                    {% endif %}
+                {% endif %}
+
+                <!-- Кнопки для преподавателя -->
+                {% if session.role == 'teacher' %}
+                <div class="flex gap-2 justify-center mt-3">
+                    <a href="{{ url_for('mark_presence', event_id=event.id) }}"
+                       class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg button-press transition text-sm">
+                        Отметить присутствие
+                    </a>
+                    <a href="{{ url_for('add_content', event_id=event.id) }}"
+                       class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg button-press transition text-sm">
+                        Добавить контент
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Общая кнопка "Просмотреть контент" -->
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('view_content', event_id=event.id) }}"
+                       class="text-blue-600 hover:underline text-sm">
+                        Просмотреть контент
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- JavaScript для выбора -->
+<script>
+    function setIntention(eventId, intend) {
+        fetch(`/intend/${eventId}/${intend}`, {
+            method: 'GET',
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Network error');
+            const block = document.getElementById(`intention-${eventId}`);
+            const statusText = intend === 1 
+                ? '<div class="text-center p-3 rounded-lg font-medium bg-green-100 text-green-800 border border-green-300">Планирую посетить</div>'
+                : '<div class="text-center p-3 rounded-lg font-medium bg-yellow-100 text-yellow-800 border border-yellow-300">Не планирую</div>';
+            block.innerHTML = statusText;
+        })
+        .catch(err => {
+            console.error('Ошибка:', err);
+            alert('Ошибка при сохранении выбора');
+        });
+    }
+</script>
+{% endblock %}

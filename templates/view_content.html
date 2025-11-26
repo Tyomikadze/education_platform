@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Контент для события{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Контент для события</h2>
+
+    {% if contents %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for content in contents %}
+            <div class="bg-white p-6 rounded-lg shadow-md flex flex-col">
+                <h3 class="text-xl font-semibold mb-3">{{ content.description }}</h3>
+
+                <!-- Текст с переносом и скрытием -->
+                {% if content.content %}
+                    <div class="text-gray-700 mb-4 text-sm sm:text-base">
+                        <p id="content-text-{{ content.id }}" class="whitespace-pre-wrap overflow-hidden max-h-32 transition-max-height duration-300 ease-in-out">
+                            {{ content.content }}
+                        </p>
+                        <button onclick="toggleContent('{{ content.id }}')" class="text-blue-600 hover:underline text-sm mt-2 block">
+                            Показать больше
+                        </button>
+                    </div>
+                {% endif %}
+
+                <!-- Фото -->
+                {% if content.photos %}
+                    <div class="grid grid-cols-1 gap-4 mb-4">
+                        {% for photo in content.photos %}
+                        <img src="{{ url_for('uploaded_file', filename=photo.photo_path) }}" 
+                             class="w-full h-48 object-contain rounded-lg border"
+                             alt="Фото контента">
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if session.role == 'teacher' %}
+                    <div class="flex gap-2 mt-4">
+                        <a href="{{ url_for('edit_content', content_id=content.id) }}" 
+                           class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 button-press transition duration-300 text-sm">
+                            Редактировать
+                        </a>
+                        <a href="{{ url_for('delete_content', content_id=content.id) }}" 
+                           class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 button-press transition duration-300 text-sm"
+                           onclick="return confirm('Удалить контент?');">
+                            Удалить
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-center text-gray-600 py-8">Нет контента для этого события.</p>
+    {% endif %}
+</div>
+
+<script>
+    function toggleContent(contentId) {
+        const text = document.getElementById(`content-text-${contentId}`);
+        const button = text.nextElementSibling;
+
+        if (text.classList.contains('max-h-32')) {
+            text.classList.remove('max-h-32');
+            button.textContent = 'Скрыть';
+        } else {
+            text.classList.add('max-h-32');
+            button.textContent = 'Показать больше';
+        }
+    }
+</script>
+{% endblock %}

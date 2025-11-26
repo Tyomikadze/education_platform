@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Подтверждение пользователей{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Ожидающие подтверждения</h2>
+
+    {% if pending %}
+        <div class="space-y-4">
+            {% for user in pending %}
+            <div class="bg-white p-5 rounded-lg shadow-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <!-- Информация о пользователе -->
+                <div class="flex-1">
+                    <p class="text-lg font-semibold text-gray-800">
+                        {{ user.last_name }} {{ user.first_name }}
+                    </p>
+                    <div class="text-sm text-gray-600 space-y-1 mt-1">
+                        <p><strong>Группа:</strong> {{ user.group }}</p>
+                        <p><strong>Направление:</strong> {{ user.direction }}</p>
+                        <p><strong>Телефон:</strong> {{ user.phone }}</p>
+                    </div>
+                </div>
+
+                <!-- Кнопки действий -->
+                <div class="flex gap-2">
+                    <a href="{{ url_for('approve', user_id=user.id) }}"
+                       class="bg-green-500 text-white px-5 py-2 rounded-lg hover:bg-green-600 button-press transition duration-300 text-sm font-medium">
+                        Подтвердить
+                    </a>
+                    <a href="{{ url_for('reject', user_id=user.id) }}"
+                       class="bg-red-500 text-white px-5 py-2 rounded-lg hover:bg-red-600 button-press transition duration-300 text-sm font-medium">
+                        Отклонить
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white p-8 rounded-lg shadow-md text-center">
+            <p class="text-gray-600 text-lg">Нет пользователей, ожидающих подтверждения.</p>
+        </div>
+    {% endif %}
+
+    <!-- Кнопка возврата -->
+    <div class="mt-6 text-center">
+        <a href="{{ url_for('dashboard') }}" class="text-blue-600 hover:underline text-sm">
+            ← Вернуться на главную
+        </a>
+    </div>
+</div>
+{% endblock %}

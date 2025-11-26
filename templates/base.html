@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
+    <!-- === НАВИГАЦИЯ: ТОЛЬКО ДЛЯ АВТОРИЗОВАННЫХ === -->
+    {% if session.user_id %}
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <!-- КНОПКА СЛЕВА -->
+            <button id="menu-toggle" class="sm:hidden focus:outline-none focus:ring-2 focus:ring-blue-300 rounded p-1" aria-label="Открыть меню">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                </svg>
+            </button>
+
+            <!-- Логотип по центру -->
+            <a class="text-xl font-bold mx-auto sm:mx-0" href="{{ url_for('dashboard') }}">Клуб хирургов</a>
+
+            <!-- Пустое место справа (для симметрии) -->
+            <div class="w-10 sm:hidden"></div>
+
+            <!-- Десктопное меню -->
+            <div class="hidden sm:flex space-x-4">
+                {% if session.role == 'teacher' %}
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('approve_users') }}">Подтверждение</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('add_event') }}">Событие</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('statistics') }}">Статистика</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('add_material') }}">Материал</a>
+                {% endif %}
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('materials') }}">Материалы</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('logout') }}">Выход</a>
+            </div>
+        </div>
+
+        <!-- МОБИЛЬНОЕ МЕНЮ: СЛЕВА -->
+        <div id="mobile-menu" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden" onclick="closeMenuOnClickOutside(event)">
+            <div id="menu-content" class="bg-blue-600 text-white w-64 h-full shadow-lg p-4 flex flex-col space-y-4 transform -translate-x-full transition-transform duration-300" onclick="event.stopPropagation()">
+                {% if session.role == 'teacher' %}
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('approve_users') }}" onclick="closeMenu()">Подтверждение</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('add_event') }}" onclick="closeMenu()">Событие</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('statistics') }}" onclick="closeMenu()">Статистика</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('add_material') }}" onclick="closeMenu()">Материал</a>
+                {% endif %}
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('materials') }}" onclick="closeMenu()">Материалы</a>
+                <a class="hover:bg-blue-700 px-3 py-2 rounded transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-300" href="{{ url_for('logout') }}" onclick="closeMenu()">Выход</a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="container mx-auto px-4 py-6 animate-fade-in">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mb-4 rounded">
+            {{ messages[0] }}
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- JavaScript для меню -->
+    {% if session.user_id %}
+    <script>
+        const menuToggle = document.getElementById('menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const menuContent = document.getElementById('menu-content');
+
+        menuToggle.addEventListener('click', () => {
+            if (mobileMenu.classList.contains('hidden')) {
+                openMenu();
+            } else {
+                closeMenu();
+            }
+        });
+
+        function closeMenuOnClickOutside(event) {
+            if (event.target === mobileMenu) {
+                closeMenu();
+            }
+        }
+
+        function openMenu() {
+            mobileMenu.classList.remove('hidden');
+            setTimeout(() => {
+                menuContent.classList.remove('-translate-x-full');
+            }, 10);
+        }
+
+        function closeMenu() {
+            menuContent.classList.add('-translate-x-full');
+            setTimeout(() => {
+                mobileMenu.classList.add('hidden');
+            }, 300);
+        }
+
+        window.closeMenu = closeMenu;
+    </script>
+    {% endif %}
+</body>
+</html>

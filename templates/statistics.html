@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Статистика{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Статистика</h2>
+
+    <!-- Поиск по студентам -->
+    <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+        <form method="get" action="{{ url_for('statistics') }}" class="flex flex-col sm:flex-row gap-3">
+            <input type="text" name="search" placeholder="Фамилия или имя студента" value="{{ request.args.get('search', '') }}"
+                   class="flex-1 p-3 border rounded-lg focus:ring focus:ring-blue-300 text-sm">
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg button-press transition text-sm whitespace-nowrap">
+                Искать
+            </button>
+        </form>
+    </div>
+
+    <!-- Статистика по направлениям и группам -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white p-4 rounded-lg shadow-md">
+            <h3 class="text-lg font-semibold mb-3">По направлениям</h3>
+            <ul class="space-y-1 text-sm">
+                {% for direction, count in direction_counts.items() %}
+                <li class="flex justify-between"><span>{{ direction }}</span><span class="font-medium">{{ count }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-md">
+            <h3 class="text-lg font-semibold mb-3">По группам</h3>
+            <ul class="space-y-1 text-sm">
+                {% for group, count in group_counts.items() %}
+                <li class="flex justify-between"><span>{{ group }}</span><span class="font-medium">{{ count }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- По мероприятиям -->
+    <h3 class="text-lg font-semibold mb-4">По событиям</h3>
+    <div class="space-y-4 mb-6">
+        {% for detail in event_details %}
+        <div class="bg-white p-4 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-shadow"
+             onclick="openEventModal({{ detail.event.id }})">
+            <h4 class="font-bold text-md">{{ detail.event.title }}</h4>
+            <p class="text-sm">
+                Планировали: <strong>{{ detail.intending_count }}</strong> | 
+                Присутствовали: <strong>{{ detail.present_count }}</strong>
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- По студентам -->
+    <h3 class="text-lg font-semibold mb-4">По студентам</h3>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200 text-sm">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left">Студент</th>
+                    <th class="px-4 py-3 text-center">Планировал</th>
+                    <th class="px-4 py-3 text-center">Посетил</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in student_stats %}
+                <tr class="border-t cursor-pointer hover:bg-gray-50" onclick="openStudentModal({{ stat.student.id }})">
+                    <td class="px-4 py-3">{{ stat.student.last_name }} {{ stat.student.first_name }}</td>
+                    <td class="px-4 py-3 text-center">{{ stat.intending_count }}</td>
+                    <td class="px-4 py-3 text-center">{{ stat.present_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модальное окно для мероприятия -->
+<div id="event-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4" onclick="closeModal('event-modal')">
+    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto p-6" onclick="event.stopPropagation()">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="event-modal-title" class="text-xl font-bold"></h3>
+            <button onclick="closeModal('event-modal')" class="text-gray-500 hover:text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="event-modal-content"></div>
+    </div>
+</div>
+
+<!-- Модальное окно для студента -->
+<div id="student-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4" onclick="closeModal('student-modal')">
+    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto p-6" onclick="event.stopPropagation()">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="student-modal-title" class="text-xl font-bold"></h3>
+            <button onclick="closeModal('student-modal')" class="text-gray-500 hover:text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="student-modal-content"></div>
+    </div>
+</div>
+
+<script>
+    const eventData = {{ event_details | tojson | safe }};
+    const studentData = {{ student_stats | tojson | safe }};
+
+    function openEventModal(eventId) {
+        const detail = eventData.find(d => d.event.id === eventId);
+        if (!detail) return;
+
+        document.getElementById('event-modal-title').textContent = detail.event.title;
+
+        const intendingHtml = detail.intending_names.length 
+            ? detail.intending_names.map(n => `<li>${n}</li>`).join('')
+            : '<li class="text-gray-500">Никто не планировал</li>';
+
+        const presentHtml = detail.present_names.length 
+            ? detail.present_names.map(n => `<li>${n}</li>`).join('')
+            : '<li class="text-gray-500">Никто не присутствовал</li>';
+
+        document.getElementById('event-modal-content').innerHTML = `
+            <div class="space-y-4">
+                <div>
+                    <h4 class="font-semibold text-green-700">Планировали (${detail.intending_count}):</h4>
+                    <ul class="list-disc pl-5 text-sm">${intendingHtml}</ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-blue-700">Присутствовали (${detail.present_count}):</h4>
+                    <ul class="list-disc pl-5 text-sm">${presentHtml}</ul>
+                </div>
+            </div>
+        `;
+        document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function openStudentModal(studentId) {
+        const stat = studentData.find(s => s.student.id === studentId);
+        if (!stat) return;
+
+        document.getElementById('student-modal-title').textContent = 
+            `${stat.student.last_name} ${stat.student.first_name} (${stat.student.group}, ${stat.student.direction})`;
+
+        const rows = stat.attendances.map(att => `
+            <tr class="border-t">
+                <td class="px-3 py-2">${att.event.title}</td>
+                <td class="px-3 py-2 text-center">
+                    ${att.intending ? '<span class="text-green-600">Да</span>' : '<span class="text-gray-400">—</span>'}
+                </td>
+                <td class="px-3 py-2 text-center">
+                    ${att.present ? '<span class="text-blue-600">Да</span>' : '<span class="text-gray-400">—</span>'}
+                </td>
+            </tr>
+        `).join('');
+
+        document.getElementById('student-modal-content').innerHTML = `
+            <table class="min-w-full text-sm border">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-3 py-2 text-left">Событие</th>
+                        <th class="px-3 py-2 text-center">Планировал</th>
+                        <th class="px-3 py-2 text-center">Был</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows || '<tr><td colspan="3" class="text-center py-4 text-gray-500">Нет данных</td></tr>'}
+                </tbody>
+            </table>
+        `;
+        document.getElementById('student-modal').classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            closeModal('event-modal');
+            closeModal('student-modal');
+        }
+    });
+</script>
+{% endblock %}

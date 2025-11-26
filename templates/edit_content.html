@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать контент{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">
+        Редактировать контент для: <span class="text-blue-600">{{ event.title }}</span>
+    </h2>
+
+    <form method="post" enctype="multipart/form-data" class="bg-white p-6 rounded-lg shadow-md space-y-6">
+        <!-- Описание -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Описание *</label>
+            <input type="text" name="description" value="{{ content.description }}" required 
+                   class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300">
+        </div>
+
+        <!-- Текст -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Текст (необязательно)</label>
+            <textarea name="content" rows="4" 
+                      class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300">
+{{ content.content | default('') }}
+            </textarea>
+        </div>
+
+        <!-- Существующие фото -->
+        <div class="space-y-4">
+            <h3 class="text-lg font-semibold">Существующие фото</h3>
+            {% if photos %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% for photo in photos %}
+                    <div class="relative">
+                        <img src="{{ url_for('uploaded_file', filename=photo.photo_path) }}" 
+                             class="w-full h-32 object-cover rounded-lg" alt="Фото">
+                        <a href="{{ url_for('delete_photo', photo_id=photo.id) }}" 
+                           class="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
+                           onclick="return confirm('Удалить фото?');">
+                            X
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-600">Нет фото</p>
+            {% endif %}
+        </div>
+
+        <!-- Добавить новые фото -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Добавить новые фото (необязательно)</label>
+            <input type="file" name="files" multiple 
+                   class="w-full p-3 border rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+        </div>
+
+        <!-- Доступ -->
+        <div class="border-t pt-6">
+            <h3 class="text-lg font-semibold mb-4">Доступ к контенту</h3>
+
+            <!-- Автоматически: присутствующие -->
+            <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                <p class="font-medium text-green-800 mb-2">
+                    Автоматически добавлены (присутствовали):
+                </p>
+                {% if present_students %}
+                    <div class="flex flex-wrap gap-2">
+                        {% for s in present_students %}
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">
+                            {{ s.last_name }} {{ s.first_name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-600 italic">Никто не присутствовал</p>
+                {% endif %}
+            </div>
+
+            <!-- Ручной выбор -->
+            <div>
+                <p class="font-medium mb-3">Дополнительно выбрать студентов:</p>
+                {% if other_students %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto p-2 border rounded-lg">
+                        {% for s in other_students %}
+                        <label class="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer">
+                            <input type="checkbox" name="access" value="{{ s.id }}" 
+                                   {% if s.id in access_users %}checked{% endif %}
+                                   class="rounded text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm">
+                                {{ s.last_name }} {{ s.first_name }} 
+                                <span class="text-gray-500">({{ s.group }})</span>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 italic">Все студенты уже добавлены автоматически</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="flex gap-3 justify-end">
+            <a href="{{ url_for('view_content', event_id=event.id) }}" 
+               class="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 button-press transition">
+                Отмена
+            </a>
+            <button type="submit" 
+                    class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 button-press transition">
+                Сохранить изменения
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

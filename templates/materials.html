@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Учебные материалы{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h2 class="text-2xl font-bold mb-6 text-center sm:text-left">Учебные материалы</h2>
+
+    {% if materials_data %}
+        <div class="space-y-8">
+            {% for data in materials_data %}
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <!-- Заголовок и мета -->
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
+                    <h3 class="text-xl font-semibold">{{ data.material.title }}</h3>
+                    <div class="text-sm text-gray-600 mt-2 sm:mt-0">
+                        <p>Опубликовано: {{ data.material.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                        <p>Автор: {{ data.creator.last_name }} {{ data.creator.first_name }}</p>
+                    </div>
+                </div>
+
+                <!-- Текст -->
+                {% if data.material.text %}
+                    <p class="text-gray-700 mb-4">{{ data.material.text | safe }}</p>
+                {% endif %}
+
+                <!-- Фото -->
+                {% if data.photos %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                        {% for photo in data.photos %}
+                        <img src="{{ url_for('uploaded_file', filename=photo) }}" 
+                             class="w-full h-auto rounded-lg object-cover" alt="Фото материала">
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Видео -->
+                {% if data.videos %}
+                    <div class="space-y-4 mb-4">
+                        {% for video in data.videos %}
+                        <video controls class="w-full rounded-lg">
+                            <source src="{{ url_for('uploaded_file', filename=video) }}" type="video/mp4">
+                            Ваш браузер не поддерживает видео.
+                        </video>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Файлы -->
+                {% if data.files %}
+                    <div class="space-y-2">
+                        <h4 class="font-semibold text-gray-800">Файлы для скачивания:</h4>
+                        {% for file in data.files %}
+                        <a href="{{ url_for('uploaded_file', filename=file) }}" 
+                           download class="block bg-blue-100 text-blue-800 px-4 py-2 rounded-lg hover:bg-blue-200 transition">
+                            Скачать {{ file }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-white p-8 rounded-lg shadow-md text-center">
+            <p class="text-gray-600 text-lg">Пока нет материалов.</p>
+            {% if session.role == 'teacher' %}
+            <a href="{{ url_for('add_material') }}" class="mt-4 inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700">
+                Добавить материал
+            </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

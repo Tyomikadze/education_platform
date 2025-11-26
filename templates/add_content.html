@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Добавить контент{% endblock %}
+
+{% block content %}
+<h2 class="text-2xl font-bold mb-4">Добавить контент для события №{{ event_id }}</h2>
+
+<form method="post" enctype="multipart/form-data" class="space-y-4">
+    <div>
+        <label>Описание</label>
+        <input type="text" name="description" class="w-full p-2 border rounded" required>
+    </div>
+    <div>
+        <label>Текст</label>
+        <textarea name="content" class="w-full p-2 border rounded"></textarea>
+    </div>
+    <div>
+        <label>Файлы</label>
+        <input type="file" name="files" multiple class="w-full p-2 border rounded">
+    </div>
+
+    <!-- Автоматический доступ для присутствующих -->
+    <div class="bg-green-100 p-4 rounded">
+        <h3>Автоматический доступ (присутствовали)</h3>
+        {% if present_students %}
+            <ul>
+                {% for student in present_students %}
+                    <li>{{ student.last_name }} {{ student.first_name }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Никто не присутствовал</p>
+        {% endif %}
+    </div>
+
+    <!-- Ручной выбор (без дубликатов) -->
+    <div>
+        <h3>Дополнительный доступ</h3>
+        {% for student in other_students %}
+            <label>
+                <input type="checkbox" name="access" value="{{ student.id }}">
+                {{ student.last_name }} {{ student.first_name }}
+            </label><br>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="bg-blue-500 text-white p-2 rounded">Добавить</button>
+</form>
+{% endblock %}
